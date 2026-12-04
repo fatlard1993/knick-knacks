@@ -1,34 +1,44 @@
 #!/usr/bin/env python3
-"""Generate Knick Knacks' mod menu icon: a loaf and an apple set down on a table.
+"""Generate Knick Knacks' mod menu icon: a table set by hand. A birch table on
+four legs, seen from the front and above, close enough that the three things
+the mod is for fill its top: a loaf of bread and a book lying flat, each with
+its own little twist, and a red potion standing upright behind them, the way
+bottles stand when they are set down.
 
-The edge of a spruce plank tabletop across the bottom, a loaf of bread lying on
-it and an apple beside it: the things on a table that have no block of their
-own. Source pixels are read straight out of the vanilla Minecraft jar and
-scaled nearest neighbour, never smoothed.
+Everything on the table is placed the way the mod places it: half a block
+across (a sprite pixel to half a texel), lying face up with its top away from
+whoever set it down, turned a few degrees, a sprite pixel thick and lifted
+just clear of the wood; a bottle stands on its foot facing the viewer.
 
-Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow, the
-same script generated art approach as the rest of the suite. Deterministic:
-re-running produces identical bytes.
+The view is an oblique projection: six icon pixels to a texel across, four
+down the table's front and four into its depth, sheared a pixel a texel so
+the top reads as a top and the table's side shows. Each pixel casts a ray
+into the boxes and items and takes the one texel it meets first, sampled
+nearest the way the game draws a turned item; nothing is smoothed. A dark rim
+keeps the silhouette against the sky at 32px.
+
+Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
+the same script generated art approach as the rest of the suite.
+Deterministic: re-running produces identical bytes. Source pixels are read
+straight out of the vanilla Minecraft jar.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
 
-
 import glob
+import math
 import os
 import struct
 import sys
 import zipfile
 import zlib
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src/main/resources/assets/knick-knacks-justfatlard/icon.png")
 
-CLEAR = (0, 0, 0, 0)
 _JAR = None
-
-
 def minecraft_version():
-    """The version this mod targets, so the sprite is cut from the same jar the
+    """The version this mod targets, so the icon is cut from the same jar the
     mod is built against rather than whatever happens to be cached."""
     path = os.path.join(HERE, "gradle.properties")
     if not os.path.exists(path):
@@ -192,53 +202,213 @@ def write_png(path, pixels):
     print("wrote %s (%dx%d)" % (path, width, height))
 
 
-def scale(pixels, n):
-    """Nearest neighbour only: these are pixel textures, never smooth them."""
-    return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
+def shade(px, f):
+    return (min(255, int(px[0] * f)), min(255, int(px[1] * f)),
+            min(255, int(px[2] * f)), px[3])
 
 
-def blank(size=16):
-    return [[CLEAR] * size for _ in range(size)]
+def tint(px, c):
+    return (px[0] * c[0] // 255, px[1] * c[1] // 255, px[2] * c[2] // 255, px[3])
 
 
-def stamp(sprite, art, left, top):
-    """Lay art onto the sprite at (left, top); transparent source pixels leave
-    the sprite alone."""
-    for y, row in enumerate(art):
-        for x, px in enumerate(row):
-            if px[3] and 0 <= top + y < len(sprite) and 0 <= left + x < len(sprite[0]):
-                sprite[top + y][left + x] = px
-    return sprite
+SIZE = 128
+FACES = (("west", "east"), ("down", "up"), ("north", "south"))
 
 
-def shade(px, factor):
-    """Darken (or brighten) a pixel, alpha untouched."""
-    return tuple(min(255, int(c * factor)) for c in px[:3]) + (px[3],)
+def fl(v):
+    return int(math.floor(v + 1e-7))
 
 
+class View:
+    """A parallel projection: screen = M . world + origin, in icon pixels,
+    world in texels with y up and z toward the viewer. Rays go into the scene
+    along -v, v being the direction toward the eye."""
 
-TABLE_TOP = 22   # the first row of tabletop on the 32 pixel canvas
+    def __init__(self, m, origin, light):
+        self.m, self.origin, self.light = m, origin, light
+        (a, b, c), (d, e, f) = m
+        v = (b * f - c * e, c * d - a * f, a * e - b * d)
+        if v[2] < 0:
+            v = tuple(-x for x in v)
+        self.d = tuple(-x for x in v)
+        self.det = a * e - b * d
+
+    def ray(self, sx, sy):
+        (a, b, c), (d, e, f) = self.m
+        X, Y = sx + 0.5 - self.origin[0], sy + 0.5 - self.origin[1]
+        return ((X * e - b * Y) / self.det, (a * Y - d * X) / self.det, 0.0), self.d
 
 
-def lowest_opaque_row(art):
-    """Where a picture's paint ends, so it can be stood on the table rather than near it."""
-    return max(y for y, row in enumerate(art) if any(px[3] for px in row))
+class Box:
+    """An axis-aligned box lo..hi; paint(face, q) gives the texel a face
+    shows at the point q on it."""
+
+    def __init__(self, lo, hi, paint):
+        self.lo, self.hi, self.paint = lo, hi, paint
+
+    def hit(self, p, d, light):
+        t0, t1, face = -1e18, 1e18, None
+        for i in range(3):
+            if abs(d[i]) < 1e-12:
+                if not self.lo[i] <= p[i] <= self.hi[i]:
+                    return None
+                continue
+            ta = (self.lo[i] - p[i]) / d[i]
+            tb = (self.hi[i] - p[i]) / d[i]
+            fa, fb = FACES[i]
+            if ta > tb:
+                ta, tb, fa, fb = tb, ta, fb, fa
+            if ta > t0:
+                t0, face = ta, fa
+            t1 = min(t1, tb)
+        if t0 >= t1:
+            return None
+        q = tuple(p[i] + d[i] * (t0 + 1e-6) for i in range(3))
+        return t0, shade(self.paint(face, q), light[face])
+
+
+class Lying:
+    """An item set down flat on a surface, the way the mod lays it: half a
+    block across (each sprite pixel half a texel), face up with its top away
+    from whoever set it down, turned by a twist, and a sprite pixel's
+    thickness (the game's extruded item) standing just clear of the surface.
+    Sampled nearest, as the game draws it."""
+
+    LAYERS = 4
+
+    def __init__(self, sprite, centre, y, twist, size=8.0, thick=0.5):
+        self.sprite, self.size, self.thick = sprite, size, thick
+        self.cx, self.cz = centre
+        self.y = y
+        a = math.radians(twist)
+        self.ca, self.sa = math.cos(a), math.sin(a)
+
+    def texel(self, x, z):
+        dx, dz = x - self.cx, z - self.cz
+        lx = self.ca * dx + self.sa * dz
+        lz = -self.sa * dx + self.ca * dz
+        n = len(self.sprite)
+        u = fl((lx / self.size + 0.5) * n)
+        v = fl((lz / self.size + 0.5) * n)
+        if 0 <= u < n and 0 <= v < n:
+            c = self.sprite[v][u]
+            if c[3] > 128:
+                return c
+        return None
+
+    def hit(self, p, d, light):
+        for i in range(self.LAYERS, -1, -1):
+            yy = self.y + self.thick * i / self.LAYERS
+            t = (yy - p[1]) / d[1]
+            c = self.texel(p[0] + d[0] * t, p[2] + d[2] * t)
+            if c:
+                return t, shade(c, light["up"] if i == self.LAYERS else light["up"] * 0.62)
+        return None
+
+
+class Standing:
+    """An item stood upright, as the mod stands bottles: half a block tall,
+    its foot on the surface, facing the viewer, a sprite pixel thick."""
+
+    LAYERS = 4
+
+    def __init__(self, sprite, foot, size=8.0, thick=0.5):
+        self.sprite, self.size, self.thick = sprite, size, thick
+        self.cx, self.y, self.cz = foot
+
+    def hit(self, p, d, light):
+        n = len(self.sprite)
+        for i in range(self.LAYERS + 1):
+            zz = self.cz - self.thick * i / self.LAYERS
+            t = (zz - p[2]) / d[2]
+            x, y = p[0] + d[0] * t, p[1] + d[1] * t
+            u = fl(((x - self.cx) / self.size + 0.5) * n)
+            v = fl((1 - (y - self.y) / self.size) * n)
+            if 0 <= u < n and 0 <= v < n and self.sprite[v][u][3] > 128:
+                # lit full on, as the game lights an item display, not as a block's side
+                return t, shade(self.sprite[v][u], light["up"] if i == 0 else light["up"] * 0.62)
+        return None
+
+
+def render(view, things, background):
+    px = [[background] * SIZE for _ in range(SIZE)]
+    mask = [[False] * SIZE for _ in range(SIZE)]
+    for sy in range(SIZE):
+        for sx in range(SIZE):
+            p, d = view.ray(sx, sy)
+            best = None
+            for thing in things:
+                h = thing.hit(p, d, view.light)
+                if h and (best is None or h[0] < best[0]):
+                    best = h
+            if best:
+                px[sy][sx] = best[1]
+                mask[sy][sx] = True
+    return px, mask
+
+
+def rimmed(px, mask, rim):
+    out = [row[:] for row in px]
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if mask[y][x]:
+                continue
+            if any(0 <= y + dy < SIZE and 0 <= x + dx < SIZE and mask[y + dy][x + dx]
+                   for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                out[y][x] = rim
+    return out
+
+
+def tiled(tex):
+    """A block texture laid in world space, 16 texels a block."""
+    def paint(face, q):
+        x, y, z = q
+        if face in ("north", "south"):
+            u, v = x, -y
+        elif face in ("east", "west"):
+            u, v = -z, -y
+        else:
+            u, v = x, z
+        return tex[fl(v) % 16][fl(u) % 16]
+    return paint
+
+
+def potion(colour):
+    """The potion item: its bottle with the liquid overlay tinted, as the game
+    tints it for a potion's colour."""
+    bottle, liquid = vanilla("item/potion.png"), vanilla("item/potion_overlay.png")
+    return [[tint(l, colour) if l[3] > 128 else b for b, l in zip(brow, lrow)]
+            for brow, lrow in zip(bottle, liquid)]
+
+
+def table(wood, w, d, h, top=3, leg=3, x0=0, z0=0):
+    """A table on four legs: a slab of planks `top` thick, legs `leg` square."""
+    p = tiled(vanilla("block/%s_planks.png" % wood))
+    out = [Box((x0, h - top, z0), (x0 + w, h, z0 + d), p)]
+    for x in (x0, x0 + w - leg):
+        for z in (z0, z0 + d - leg):
+            out.append(Box((x, 0, z), (x + leg, h - top, z + leg), p))
+    return out
+
+
+SKY = (0x8E, 0xB4, 0xEC, 0xFF)
+RIM = (0x1C, 0x16, 0x12, 0xFF)
+RED = (0xF8, 0x24, 0x23)
+LIGHT = {"up": 1.0, "down": 0.5, "south": 0.58, "north": 0.58, "east": 0.45, "west": 0.45}
+H = 11                                  # the table's height, in texels; a block across
 
 
 def build_icon():
-    sprite = blank(32)
-    planks = vanilla("block/spruce_planks.png")
-    for y in range(TABLE_TOP, 32):
-        for x in range(32):
-            px = planks[(y - TABLE_TOP) % 16][x % 16]
-            sprite[y][x] = shade(px, 1.15) if y == TABLE_TOP else px
-    for name, left in (("item/bread.png", 1), ("item/apple.png", 16)):
-        art = vanilla(name)
-        stamp(sprite, art, left, TABLE_TOP - 1 - lowest_opaque_row(art))
-    return scale(sprite, 4)
+    things = table("birch", 16, 16, H, top=2, leg=2)
+    things += [
+        Lying(vanilla("item/bread.png"), (4, 12), H, -12),
+        Lying(vanilla("item/book.png"), (12, 12), H, 8),
+        Standing(potion(RED), (8, H, 6)),
+    ]
+    view = View(((6, 0, -1), (0, -4, 4)), (24, 57), LIGHT)
+    px, mask = render(view, things, SKY)
+    return rimmed(px, mask, RIM)
 
 
 if __name__ == "__main__":
-    icon = build_icon()
-    assert len(icon) == 128 and len(icon[0]) == 128, "mod menu icons are 128x128"
-    write_png(OUT, icon)
+    write_png(OUT, build_icon())
