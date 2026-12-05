@@ -1,6 +1,10 @@
 package justfatlard.knick_knacks;
 
+import justfatlard.knick_knacks.integration.KragleGlue;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,9 +26,14 @@ import java.util.UUID;
  * shoots it, and it stays put when what it rests on goes. Sneak and use it again to take it off.
  * The one who glued it and operators can do anything with it, as with a glued block.
  *
- * <p>Found by the bottle's name rather than compiled against Kragle, so nothing here loads it, and
- * written in Kragle's own words so a glued knack and a glued block say the same thing. The glue is
- * two tags on the interaction: who, and what they were called.
+ * <p>A knack is glued with what it rests on, too, and with a glued area it sits in: a loaf on a glued
+ * table is as much its owners' as the table, and nobody else sets a thing down on glue or in a glued
+ * area, as nobody else builds there. That glue is Kragle's own, asked of it through
+ * {@link KragleGlue} where Kragle 1.2.0 or later is installed, and it comes off with the block's.
+ *
+ * <p>The bottle is found by its name rather than compiled against Kragle, and everything is said in
+ * Kragle's own words, so a glued knack and a glued block say the same thing. A bottle's glue is two
+ * tags on the interaction: who, and what they were called.
  */
 public final class Glue {
 	private Glue() {}
@@ -33,12 +42,21 @@ public final class Glue {
 	private static final String OWNER_TAG = "knick_knacks_kragled_";
 	private static final String NAME_TAG = "knick_knacks_kragled_by_";
 
+	/** Whether Kragle can be asked about the glue on a place: installed, and new enough to answer. */
+	private static final boolean KRAGLE_PLACES = FabricLoader.getInstance().getModContainer("kragle").map(kragle -> {
+		try {
+			return VersionPredicate.parse(">=1.2.0").test(kragle.getMetadata().getVersion());
+		} catch (Exception unreadable) {
+			return false;
+		}
+	}).orElse(false);
+
 	static boolean isKragle(ItemStack stack) {
 		return !stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(KRAGLE);
 	}
 
 	public static boolean isGlued(Interaction handle) {
-		return owner(handle) != null;
+		return owner(handle) != null || placeGlue(handle) != null;
 	}
 
 	/** Who glued it, for the card; null if nobody did. */
@@ -46,7 +64,21 @@ public final class Glue {
 		for (String tag : handle.entityTags()) {
 			if (tag.startsWith(NAME_TAG)) return tag.substring(NAME_TAG.length());
 		}
-		return isGlued(handle) ? "somebody" : null;
+		if (owner(handle) != null) return "somebody";
+		return placeGlue(handle);
+	}
+
+	/** Whose glue holds the block it rests on or the area it sits in; null for nobody's, or without Kragle to ask. */
+	private static String placeGlue(Interaction handle) {
+		if (!KRAGLE_PLACES || !(handle.level() instanceof ServerLevel level)) return null;
+		return KragleGlue.gluedBy(level, Knack.restsOn(handle), Knack.space(handle));
+	}
+
+	/** Whether glue keeps this player from setting a thing down against this block or in this space; says why when it does. */
+	static boolean refusesSettingDown(ServerPlayer player, ServerLevel level, BlockPos restsOn, BlockPos space) {
+		if (!KRAGLE_PLACES || KragleGlue.mayTouch(player, restsOn, space)) return false;
+		player.sendSystemMessage(Component.translatable("kragle.no_building", KragleGlue.gluedBy(level, restsOn, space)).withStyle(ChatFormatting.RED), true);
+		return true;
 	}
 
 	/** Whether this player may take, eat, turn, pile on or unglue it; says why not when they may not. */
@@ -59,7 +91,8 @@ public final class Glue {
 
 	static boolean mayTouch(ServerPlayer player, Interaction handle) {
 		UUID owner = owner(handle);
-		return owner == null || owner.equals(player.getUUID()) || isOperator(player);
+		if (owner != null && !owner.equals(player.getUUID()) && !isOperator(player)) return false;
+		return !KRAGLE_PLACES || KragleGlue.mayTouch(player, Knack.restsOn(handle), Knack.space(handle));
 	}
 
 	/** The bottle used on a knack: glue it, or with a sneak take the glue off. */
@@ -67,6 +100,13 @@ public final class Glue {
 		Interaction handle = pile.handle();
 		UUID owner = owner(handle);
 		Vec3 at = handle.position();
+
+		if (owner == null && placeGlue(handle) != null) {
+			// Glued with the block it rests on or the area it is in: that glue is the block's to give up.
+			player.sendSystemMessage(Component.translatableWithFallback("knick_knacks.glued_with_place",
+				"Glued with what it rests on, by %s: the glue comes off with that", placeGlue(handle)).withStyle(ChatFormatting.GRAY), true);
+			return true;
+		}
 
 		if (player.isSecondaryUseActive()) {
 			if (owner == null) return false;

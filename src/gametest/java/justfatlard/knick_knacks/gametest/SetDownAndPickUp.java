@@ -74,6 +74,8 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 			restsOnASlab(server, connection, origin.west(2).south(2));
 			picture(context, server, connection, origin.east(6));
 			larder(context, server, connection, origin.east(6).south(12));
+			standAt(server, connection, origin.west(10));
+			kragled(server, connection, origin.west(12), origin.west(12).south(2));
 		}
 	}
 
@@ -575,6 +577,54 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 		Pictures.look(server, middle.add(0, 0.9, 3.2), middle.add(0, 0.8, 0));
 		context.waitTicks(20);
 		Pictures.frame(context, connection, "larder");
+	}
+
+	/**
+	 * Kragle's own glue, with Kragle installed: a knack on a glued table, or in a glued area, is glued
+	 * with it, a stranger can neither take one nor set one down there, and it comes free when the
+	 * table's glue comes off. The test's player owns the glue; Mallory is the stranger.
+	 */
+	private static void kragled(TestServerContext server, TestServerConnection connection, BlockPos table, BlockPos floor) {
+		server.runCommand("gamemode survival @a");
+		block(server, table, Blocks.OAK_PLANKS);
+		block(server, floor, Blocks.OAK_PLANKS);
+		String me = server.computeOnServer(s -> connection.getServerPlayer().getName().getString());
+		server.runCommand("kragle %d %d %d %d %d %d %s".formatted(table.getX(), table.getY(), table.getZ(), table.getX(), table.getY(), table.getZ(), me));
+		BlockPos room = floor.above();
+		server.runCommand("kragle %d %d %d %d %d %d %s".formatted(room.getX(), room.getY(), room.getZ(), room.getX(), room.getY(), room.getZ(), me));
+
+		hold(server, connection, new ItemStack(Items.BREAD, 8));
+		check(setDown(server, connection, table, 0.25, 0.25).consumesAction(), "the glue's owner could not set bread down on their glued table");
+		Interaction loaf = handles(server, table).getFirst();
+		String gluedBy = server.computeOnServer(s -> justfatlard.knick_knacks.Glue.gluedBy(loaf));
+		check(me.equals(gluedBy), "bread set down on a glued table was not glued with it: " + gluedBy);
+
+		String refused = server.computeOnServer(s -> {
+			ServerLevel level = s.overworld();
+			net.fabricmc.fabric.api.entity.FakePlayer mallory = net.fabricmc.fabric.api.entity.FakePlayer.get(level,
+				new com.mojang.authlib.GameProfile(java.util.UUID.fromString("0f0f0f0f-0000-4000-8000-00000000c0de"), "Mallory"));
+			net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.invoker().interact(mallory, level, InteractionHand.MAIN_HAND, loaf, null);
+			if (loaf.isRemoved()) return "a stranger picked bread up off a glued table";
+			mallory.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			mallory.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD, 8));
+			mallory.setShiftKeyDown(true);
+			for (BlockPos on : new BlockPos[] {table, floor}) {
+				int before = handlesIn(level, on).size();
+				Vec3 at = new Vec3(on.getX() + 0.75, on.getY() + 1, on.getZ() + 0.75);
+				net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(mallory, level, InteractionHand.MAIN_HAND,
+					new BlockHitResult(at, Direction.UP, on, false));
+				if (handlesIn(level, on).size() != before) return on == table ? "a stranger set bread down on a glued table" : "a stranger set bread down in a glued area";
+			}
+			return null;
+		});
+		check(refused == null, refused);
+
+		check(setDown(server, connection, floor, 0.25, 0.25).consumesAction(), "the glue's owner could not set bread down in their glued area");
+		Interaction inRoom = handles(server, floor).getFirst();
+		check(server.computeOnServer(s -> justfatlard.knick_knacks.Glue.isGlued(inRoom)), "bread set down in a glued area was not glued with it");
+
+		server.runCommand("unkragle %d %d %d %d %d %d".formatted(table.getX(), table.getY(), table.getZ(), table.getX(), table.getY(), table.getZ()));
+		check(server.computeOnServer(s -> !justfatlard.knick_knacks.Glue.isGlued(loaf)), "bread stayed glued when its table's glue came off");
 	}
 
 	private static void block(TestServerContext server, BlockPos pos, net.minecraft.world.level.block.Block block) {

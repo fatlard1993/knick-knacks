@@ -150,6 +150,8 @@ public final class Knack {
 		float depth = face == Direction.DOWN ? HANGING_HEIGHT : face != Direction.UP ? HANGING_DEPTH : standing ? STANDING_HEIGHT : HEIGHT;
 		Vec3 anchor = freeSpot(level, pos, face, hit.getLocation(), depth);
 		if (anchor == null) return false;
+		// Nobody but the glue's owners sets a thing down on glue or in a glued area; handled, so the click goes no further.
+		if (Glue.refusesSettingDown(player, level, pos, BlockPos.containing(anchor.add(out(face).scale(0.01))))) return true;
 
 		Interaction handle = new Interaction(EntityTypes.INTERACTION, level);
 		handle.setPos(positionFor(anchor, face));
@@ -169,10 +171,17 @@ public final class Knack {
 
 	/** A click on the face a knack rests on, right where the knack is: what clicking a knack stands for. */
 	static BlockHitResult surfaceHit(Pile pile) {
-		Direction face = faceOf(pile.handle());
-		Vec3 anchor = anchorOf(pile.handle());
-		BlockPos surface = BlockPos.containing(anchor.subtract(out(face).scale(0.01)));
-		return new BlockHitResult(anchor, face, surface, false);
+		return new BlockHitResult(anchorOf(pile.handle()), faceOf(pile.handle()), restsOn(pile.handle()), false);
+	}
+
+	/** The block a knack rests on, hangs from or hangs against. */
+	static BlockPos restsOn(Interaction handle) {
+		return BlockPos.containing(anchorOf(handle).subtract(out(faceOf(handle)).scale(0.01)));
+	}
+
+	/** The space a knack sits in, just off the face it rests on. */
+	static BlockPos space(Interaction handle) {
+		return BlockPos.containing(anchorOf(handle).add(out(faceOf(handle)).scale(0.01)));
 	}
 
 	/** One more of the same on top of a pile; false if it is not the same thing, does not pile, or the pile is full. */
