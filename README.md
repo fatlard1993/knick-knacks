@@ -28,7 +28,7 @@ The same on the underside of a block hangs the thing below it, upright and facin
 
 ## Piles
 
-Do the same on something already set down on a table, and if it is the same thing it goes on top: a stack of books, a heap of gold, a pile of bread. Up to eight; a full pile, or a different thing, goes down beside it instead.
+Do the same on something already set down on a table, and if it is the same thing it goes on top: a stack of books, a heap of gold, a pile of bread. Up to eight; a full pile, or a different thing, goes down beside it instead. Things that stand, and things that do not stack, such as a sword, never pile.
 
 ## Using What Is Set Down
 
