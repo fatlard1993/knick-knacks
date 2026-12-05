@@ -93,13 +93,16 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 		double top = server.computeOnServer(s -> handlesIn(s.overworld(), table).get(0).getY());
 		check(Math.abs(top - (table.getY() + 1)) < 1.0E-6, "not resting on the top face: " + top);
 
-		// Take the table away and what was on it falls as items.
+		// Take the table away and what was on it falls as items: from out of reach, or a loaf rolling the player's way is picked up.
+		standAt(server, connection, table.west(8));
 		block(server, table, Blocks.AIR);
 		context.waitTicks(25);
 		check(handles(server, table).isEmpty(), "bread is still floating where the table was");
 		int dropped = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(ItemEntity.class,
 			new AABB(table).inflate(2), item -> item.getItem().is(Items.BREAD)).stream().mapToInt(item -> item.getItem().getCount()).sum());
 		check(dropped == 4, "the table's bread did not fall as four items: " + dropped);
+		server.runOnServer(s -> s.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(table).inflate(2)).forEach(ItemEntity::discard));
+		standAt(server, connection, table.west(2));
 	}
 
 	private static void leftToVanilla(TestServerContext server, TestServerConnection connection, BlockPos spot) {
