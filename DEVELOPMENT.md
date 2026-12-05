@@ -5,8 +5,9 @@ For what the mod is and how it plays, see [README.md](README.md).
 ## Installation
 
 Install server-side. Vanilla clients need nothing. Version targets live in `gradle.properties`
-(Minecraft, loader, Fabric API) and `fabric.mod.json` (Java). block-tip is optional: it is
-compiled against when `../block-tip` is checked out and built, and never bundled.
+(Minecraft, loader, Fabric API) and `fabric.mod.json` (Java). block-tip and Kragle are optional:
+each is compiled against when `../block-tip` or `../kragle` is checked out, and never bundled. A
+checkout that is there but not built stops the build with a message saying to build it first.
 
 ## Key Files
 
@@ -17,7 +18,8 @@ compiled against when `../block-tip` is checked out and built, and never bundled
 | `Knack.java` | What can be set down, and a thing set down: placing it on a table, a wall or a ceiling, piling it, finding a free spot, turning it, picking it up, letting it fall or float |
 | `Burst.java` | A bottle broken by a projectile, a rocket launched by a pulse |
 | `Aura.java` | Light from glowing knacks, and motes |
-| `Glue.java` | Kragle's glue on a knack, found by the bottle's id rather than compiled against Kragle |
+| `Glue.java` | Kragle's glue on a knack: the bottle, found by its id, and the glue of the block or area a knack is set down in |
+| `integration/KragleGlue.java` | Asking Kragle whose glue holds a block or a space; loaded only with Kragle 1.2.0 or later present |
 | `Bites.java` | Eating and drinking what is set down, a bite at a time where the item has pictures of its bites |
 | `Reading.java` | A book set down, opened on the lectern's screen |
 | `mixin/InteractionMixin.java` | A knack's tick: a rocket's fuse, motes, and once a second whether it still has something behind it; and letting a bottle be hit by projectiles |
@@ -65,7 +67,9 @@ both hits, eating in one bite and in stages, the bowl and the bottle left behind
 reading and taking a book, resting on a slab, falling when the table or wall goes, floating after a
 creative break and falling again once rebuilt, light from glowstone dust, a lingering potion broken by
 a snowball into its cloud, a glued bottle neither broken nor falling, and rockets launched one a pulse.
-Glue is tested by its tags, since Kragle is not in the run. The cookie is given two
+Glue from the bottle is tested by its tags; with `../kragle` built, Kragle and its Pandorical join the
+run, and a knack on a glued table or in a glued area is checked glued with it, refused to a stranger,
+and freed when the table's glue comes off. The cookie is given two
 bite stages for the run by models in the test's own resources. It ends by setting a table and a wall, and a
 larder of flowers and hanging meat, and taking pictures of them into the run folder, to look at by eye. It opens a window:
 
