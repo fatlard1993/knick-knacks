@@ -32,6 +32,28 @@ dependencies {
 		compileOnly files(blockTipJar)
 	}
 
+	// Optional: Kragle, compile-only and never bundled, for the glue a knack takes from the block it
+	// rests on or the glued area it sits in. Its tests run with Kragle and the Pandorical it needs.
+	def kragleProperties = file("../kragle/gradle.properties")
+	if (kragleProperties.exists()) {
+		def kragleVersion = new Properties().with {
+			kragleProperties.withInputStream { load(it) }
+			getProperty("mod_version")
+		}
+		def kragleJar = file("../kragle/build/libs/kragle-${kragleVersion}.jar")
+		if (!kragleJar.exists()) {
+			throw new GradleException("kragle ${kragleVersion} is not built. Run" +
+				" `mc-build kragle` (or ./gradlew build in ../kragle) first -" +
+				" this mod compiles against its API.")
+		}
+		compileOnly files(kragleJar)
+		def pandoricalVersion = new Properties().with {
+			file("../pandorical/gradle.properties").withInputStream { load(it) }
+			getProperty("mod_version")
+		}
+		project.ext.kragleTestRuntime = files(kragleJar, file("../pandorical/build/libs/pandorical-${pandoricalVersion}.jar"))
+	}
+
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
@@ -113,3 +135,15 @@ jar {
 
 // Pandorical's test kit, Pictures included.
 apply from: file("../pandorical/testsupport.gradle")
+
+// After configureTests has made the gametest source set: Kragle, and the Pandorical it needs, for the
+// tests only. Run from copies taken as the run starts: every mod that includes Pandorical rewrites
+// its jar when it builds, and a client reading the jar itself crashes on a half-written class.
+if (project.ext.has("kragleTestRuntime")) {
+	def kragleTestJars = tasks.register("kragleTestJars", Sync) {
+		from project.ext.kragleTestRuntime
+		into layout.buildDirectory.dir("kragle-test")
+	}
+	def copies = project.ext.kragleTestRuntime.files.collect { layout.buildDirectory.file("kragle-test/${it.name}").get().asFile }
+	sourceSets.named('gametest') { runtimeClasspath += files(copies).builtBy(kragleTestJars) }
+}
