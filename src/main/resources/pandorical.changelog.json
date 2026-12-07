@@ -3,6 +3,9 @@
 		"Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there."
 	],
 	"versions": {
+		"1.2.1": [
+			"The demo's guide is Peddler as a wandering trader, where npcd is installed."
+		],
 		"1.2.0": [
 			"With Kragle 1.2.0, a thing set down on a glued block, or in an area glued with /kragle, is glued with it for the same owners, and nobody else sets a thing down there."
 		],
