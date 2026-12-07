@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Peddler", "disguise": "minecraft:wandering_trader" },
     "name": "Knick Knacks",
     "icon": "minecraft:bread",
     "about": [
