@@ -86,8 +86,9 @@ final class Bites {
 		}
 		// The same pitch spread LivingEntity gives an eaten item, so each click sounds like eating
 		RandomSource random = level.getRandom();
-		level.playSound(null, at.x, at.y, at.z, consumable.sound().value(), SoundSource.PLAYERS,
-			0.5F + 0.5F * random.nextInt(2), (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+		float volume = 0.5F + 0.5F * random.nextInt(2);
+		float pitch = (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F;
+		consumable.sound().ifPresent(sound -> level.playSound(null, at.x, at.y, at.z, sound.value(), SoundSource.PLAYERS, volume, pitch));
 
 		int stages = stagesOf(whole);
 		int portions = stages + 1;
