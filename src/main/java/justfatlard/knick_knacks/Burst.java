@@ -83,7 +83,7 @@ public final class Burst {
 			thrown = new ThrownExperienceBottle(level, from.x, from.y, from.z, stack);
 		} else {
 			level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack.getItem()), anchor.x, anchor.y + 0.15, anchor.z, 8, 0.1, 0.1, 0.1, 0.08);
-			level.playSound(null, anchor.x, anchor.y, anchor.z, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8F, 1.2F);
+			level.playSound(null, anchor.x, anchor.y, anchor.z, SoundEvents.GLASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.8F, 1.2F);
 			return;
 		}
 		thrown.setOwner(shooter);

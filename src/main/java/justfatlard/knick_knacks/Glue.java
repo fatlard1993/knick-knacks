@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
+import net.minecraft.commands.CommandPermissionLevels;
 /**
  * Kragle on a knack: the same bottle of glue, the same rules, on a thing set down rather than a
  * block. Right-click a knack with it and nobody else picks it up, eats it, turns it, piles on it or
@@ -116,7 +117,7 @@ public final class Glue {
 			}
 			handle.entityTags().removeIf(tag -> tag.startsWith(OWNER_TAG));
 			Knack.refresh(level, handle);
-			level.playSound(null, at.x, at.y, at.z, SoundEvents.HONEY_BLOCK_BREAK, SoundSource.BLOCKS, 0.8F, 1.0F);
+			level.playSound(null, at.x, at.y, at.z, SoundEvents.HONEY_BLOCK.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.8F, 1.0F);
 			player.sendSystemMessage(Component.translatable("kragle.unglued").withStyle(ChatFormatting.GRAY), true);
 			return true;
 		}
@@ -131,7 +132,7 @@ public final class Glue {
 		handle.addTag(NAME_TAG + player.getName().getString());
 		if (!player.getAbilities().instabuild) bottle.shrink(1);
 		Knack.refresh(level, handle);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.HONEY_BLOCK_PLACE, SoundSource.BLOCKS, 0.8F, 1.4F);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.HONEY_BLOCK.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.8F, 1.4F);
 		Vec3 middle = Knack.anchorOf(handle);
 		level.sendParticles(ParticleTypes.WHITE_SMOKE, middle.x, middle.y + 0.1, middle.z, 6, 0.15, 0.1, 0.15, 0.01);
 		player.sendSystemMessage(Component.translatable("kragle.glued", pile.topItem().getHoverName()).withStyle(ChatFormatting.WHITE), true);
@@ -152,6 +153,6 @@ public final class Glue {
 
 	/** Operators can unglue anything, as with a glued block: the only way back from a player who left. */
 	private static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.createCommandSourceStack().permissions());
+		return CommandPermissionLevels.LEVEL_GAMEMASTERS.check(player.createCommandSourceStack().permissions());
 	}
 }
