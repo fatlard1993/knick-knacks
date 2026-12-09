@@ -3,6 +3,9 @@
 		"Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there."
 	],
 	"versions": {
+		"1.2.2": [
+			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+		],
 		"1.2.1": [
 			"The demo's guide is Peddler as a wandering trader, where npcd is installed."
 		],
