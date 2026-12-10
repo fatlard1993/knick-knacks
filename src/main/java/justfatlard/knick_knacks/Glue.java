@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Interaction;
@@ -40,6 +41,12 @@ public final class Glue {
 	private Glue() {}
 
 	private static final Identifier KRAGLE = Identifier.fromNamespaceAndPath("kragle", "kragle");
+	/**
+	 * Kragle's own sound for its glue holding fast, which Kragle composes for a Pandorical client,
+	 * so a glued knack sounds as a glued block does; by name, as the bottle is. A Kragle older than
+	 * the sound leaves the refusal silent, where it used to borrow a shulker box shutting.
+	 */
+	private static final SoundEvent KRAGLE_HELD = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("kragle", "held"));
 	private static final String OWNER_TAG = "knick_knacks_kragled_";
 	private static final String NAME_TAG = "knick_knacks_kragled_by_";
 
@@ -86,7 +93,7 @@ public final class Glue {
 	static boolean allows(ServerPlayer player, Interaction handle) {
 		if (mayTouch(player, handle)) return true;
 		player.sendSystemMessage(Component.translatable("kragle.refused", gluedBy(handle)).withStyle(ChatFormatting.RED), true);
-		player.level().playSound(null, handle.getX(), handle.getY(), handle.getZ(), SoundEvents.SHULKER_BOX_CLOSE, SoundSource.BLOCKS, 0.5F, 1.6F);
+		player.level().playSound(null, handle.getX(), handle.getY(), handle.getZ(), KRAGLE_HELD, SoundSource.BLOCKS, 1.0F, 1.0F);
 		return false;
 	}
 
