@@ -1,7 +1,9 @@
 {
 	"overview": [
-		"Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there."
+		"Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there.",
+		"Vanilla gives the furniture and none of the rest, so a table stays bare however well it is built."
 	],
+	"group": "Building",
 	"versions": {
 		"1.2.3": [
 			"A glued knack refusing a hand sounds as Kragle's glue does, in place of a shulker box shutting."
@@ -30,8 +32,7 @@
 			"Right-click to eat or drink it, a bite at a time where the food shows its bites, or to read a book; sneak to turn it.",
 			"Hit it to pick up the top of the pile, or sneak and hit for all of it.",
 			"Shoot a bottle and it breaks, splashing what was in it; power a rocket and it goes up; glowing things light the air, and some give off motes.",
-			"A creative player's break leaves what was on the block where it was. With Kragle, glue it down.",
-			"Vanilla clients see it all; nothing to install but the server."
+			"A creative player's break leaves what was on the block where it was. With Kragle, glue it down."
 		]
 	}
 }

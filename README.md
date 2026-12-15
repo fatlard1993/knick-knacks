@@ -2,11 +2,11 @@
 
 Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there.
 
+A room is furniture and then everything on the furniture: a loaf on the counter, a book left out, a compass on the desk. Vanilla gives the furniture and none of the rest, so a table stays bare however well it is built.
+
 ## Screenshots
 
 ![A table set with bread, books, a cookie and potions, and on the wall above it a sword, a map, an enchanted book and clocks](screenshot.png)
-
-A room is furniture and then everything on the furniture: a loaf on the counter, a book left out, a compass on the desk. Vanilla gives the furniture and none of the rest, so a table stays bare however well it is built.
 
 ## Setting Something Down
 
@@ -36,6 +36,8 @@ Do the same on something already set down on a table, and if it is the same thin
 - **A portion at a time** where the food has pictures of being eaten, as [Let's Cook](https://github.com/fatlard1993/lets-cook)'s does: one portion for each picture and one to finish it, each feeding its share, with crumbs off the table, and the bites show until it is gone. Anything else is one portion.
 - **Right-click a book and quill or a written book** to read it, on the lectern's own screen. Take Book picks it up.
 
+A vanilla client does not know what the click is for, so for a moment it may start a bite of the bread before the server puts it right. Nothing is eaten.
+
 ## Set Dressing That Does Something
 
 - **Shoot a bottle**, or hit it with a snowball, and it breaks. What was in it goes where a thrown one would: a potion splashes, a lingering potion leaves its cloud, a bottle o' enchanting spills its experience. A shelf of potions is a trap waiting for an arrow.
@@ -55,13 +57,17 @@ With [Kragle](https://github.com/fatlard1993/kragle) installed, the bottle of gl
 
 A thing set down on a glued block is glued with it, and so is one set down anywhere in an area glued with `/kragle`, for the same owners: a loaf on a glued table is as much theirs as the table. Nobody else sets a thing down on a glued block or in a glued area either, as nobody else builds there. That glue is the block's or the area's, so it comes off with theirs and not with the bottle. This needs Kragle 1.2.0 or later.
 
-## Players Without A Mod
+## Block Tip
+
+With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at a thing set down names it, says how many are in a pile, and says who glued it.
+
+## For server owners
+
+### Installing
 
 Server-side only. What is set down is drawn with the game's own display entities, so players connect with an unmodified client and see it all. Singleplayer works too.
 
-A vanilla client does not know what the click is for, so for a moment it may start a bite of the bread before the server puts it right. Nothing is eaten.
-
-## Tags
+### Tags
 
 A server or a mod sorts its own things with item tags, all in the `knick-knacks-justfatlard` namespace:
 
@@ -75,14 +81,10 @@ A server or a mod sorts its own things with item tags, all in the `knick-knacks-
 | `glows` | Lights the air it sits in |
 | `motes/portal`, `motes/end_rod`, `motes/smoke`, `motes/glow`, `motes/enchant` | Gives off those particles |
 
-## Block Tip
-
-With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at a thing set down names it, says how many are in a pile, and says who glued it.
-
-## Development
+### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
