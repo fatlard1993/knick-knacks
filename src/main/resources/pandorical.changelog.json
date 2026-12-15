@@ -12,7 +12,7 @@
 			"Runs on Minecraft 26.4."
 		],
 		"1.2.1": [
-			"The demo's guide is Peddler as a wandering trader, where npcd is installed."
+			"Peddler, a wandering trader, meets you in its demo."
 		],
 		"1.2.0": [
 			"With Kragle 1.2.0, a thing set down on a glued block, or in an area glued with /kragle, is glued with it for the same owners, and nobody else sets a thing down there."
@@ -22,7 +22,7 @@
 			"Food and drink set down are eaten by holding right-click, as long as from the hand, and a portion at a time where Let's Cook draws the bites, each feeding its share."
 		],
 		"1.0.1": [
-			"A demo to play in PvP Dimensions' onboarding."
+			"A short demo to play, from Play demo on its page in the mod menu."
 		],
 		"1.0.0": [
 			"Hold something in your off hand, sneak, and right-click a block with an empty main hand: it lies on top, hangs on the side, or hangs from underneath.",
