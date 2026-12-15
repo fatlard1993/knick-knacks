@@ -8,7 +8,8 @@
     "justfatlard"
   ],
   "contact": {
-    "sources": "https://github.com/fatlard1993/knick-knacks"
+    "sources": "https://github.com/fatlard1993/knick-knacks",
+    "issues": "https://github.com/fatlard1993/knick-knacks/issues"
   },
   "license": "MIT",
   "icon": "assets/knick-knacks-justfatlard/icon.png",
