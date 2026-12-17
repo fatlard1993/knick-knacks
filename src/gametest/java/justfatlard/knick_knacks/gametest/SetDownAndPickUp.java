@@ -117,6 +117,33 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 		check(server.computeOnServer(s -> s.overworld().getBlockState(spot.above()).is(Blocks.CANDLE)), "a candle was not placed as a candle");
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(spot.above(), Blocks.AIR.defaultBlockState()));
 
+		// A block made into a helm is set down as a helmet is, not placed; a carved pumpkin, a helm of its kind, is still placed.
+		ItemStack helm = new ItemStack(Items.STONE);
+		helm.set(net.minecraft.core.component.DataComponents.EQUIPPABLE,
+			net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD).build());
+		hold(server, connection, helm);
+		check(setDown(server, connection, spot, 0.5, 0.5).consumesAction(), "a block made into a helm was not set down");
+		check(handles(server, spot).size() == 1, "a block made into a helm was not set down as a knack");
+		check(server.computeOnServer(s -> s.overworld().getBlockState(spot.above()).isAir()), "a block made into a helm was placed as the block");
+		server.runOnServer(s -> handlesIn(s.overworld(), spot).forEach(net.minecraft.world.entity.Entity::discard));
+		server.runOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Display.ItemDisplay.class, new AABB(spot.above()).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard));
+		// So is a block made into a weapon, a sword's or a spear's, as a sword or a spear is set down.
+		for (var component : java.util.List.of(net.minecraft.core.component.DataComponents.WEAPON, net.minecraft.core.component.DataComponents.KINETIC_WEAPON)) {
+			ItemStack weapon = new ItemStack(Items.STONE);
+			copyComponent(weapon, component, component == net.minecraft.core.component.DataComponents.WEAPON ? Items.IRON_SWORD : Items.IRON_SPEAR);
+			hold(server, connection, weapon);
+			check(setDown(server, connection, spot, 0.5, 0.5).consumesAction(), "a block made into a weapon (" + component + ") was not set down");
+			check(handles(server, spot).size() == 1, "a block made into a weapon (" + component + ") was not set down as a knack");
+			check(server.computeOnServer(s -> s.overworld().getBlockState(spot.above()).isAir()), "a block made into a weapon (" + component + ") was placed as the block");
+			server.runOnServer(s -> handlesIn(s.overworld(), spot).forEach(net.minecraft.world.entity.Entity::discard));
+			server.runOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Display.ItemDisplay.class, new AABB(spot.above()).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard));
+		}
+		hold(server, connection, new ItemStack(Items.CARVED_PUMPKIN));
+		setDown(server, connection, spot, 0.5, 0.5);
+		check(handles(server, spot).isEmpty(), "a carved pumpkin was set down as a knack");
+		check(server.computeOnServer(s -> s.overworld().getBlockState(spot.above()).is(Blocks.CARVED_PUMPKIN)), "a carved pumpkin was not placed");
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(spot.above(), Blocks.AIR.defaultBlockState()));
+
 		// A poppy is planted in grass, and stands on a table, where it cannot grow.
 		hold(server, connection, new ItemStack(Items.POPPY, 2));
 		setDown(server, connection, spot, 0.5, 0.5);
@@ -632,6 +659,10 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 			s.overworld().setBlockAndUpdate(pos, block.defaultBlockState());
 			s.overworld().setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
 		});
+	}
+
+	private static <T> void copyComponent(ItemStack to, net.minecraft.core.component.DataComponentType<T> type, net.minecraft.world.item.Item from) {
+		to.set(type, from.components().get(type));
 	}
 
 	private static void hold(TestServerContext server, TestServerConnection connection, ItemStack offHand) {

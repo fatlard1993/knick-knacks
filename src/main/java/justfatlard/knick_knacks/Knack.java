@@ -16,7 +16,11 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -105,6 +109,31 @@ public final class Knack {
 	 */
 	public static boolean canSetDown(ItemStack stack) {
 		return !stack.is(KEEPS_VANILLA) && !(stack.getItem() instanceof BucketItem);
+	}
+
+	/**
+	 * Whether the gesture sets this down whatever vanilla would do with it: a thing tagged so (a
+	 * rocket), or a block made into a helm or a weapon. A block item with a head slot its item does
+	 * not have (a Minicraft miniature finished to be worn as a helmet) is a helm now, and one with a
+	 * weapon its item does not have (one finished to be held as a sword or a spear) is that weapon:
+	 * each is set down as a helmet or a sword is rather than placed; placed, it is still placed by hand. A carved pumpkin or a mob's
+	 * head is worn by every one of its kind, and is still placed as itself.
+	 */
+	static boolean setsDown(ItemStack stack) {
+		return stack.is(SETS_DOWN) || madeAHelm(stack) || madeAWeapon(stack);
+	}
+
+	private static boolean madeAWeapon(ItemStack stack) {
+		if (!(stack.getItem() instanceof BlockItem)) return false;
+		var own = stack.getItem().components();
+		return stack.has(DataComponents.WEAPON) && !own.has(DataComponents.WEAPON)
+			|| stack.has(DataComponents.KINETIC_WEAPON) && !own.has(DataComponents.KINETIC_WEAPON);
+	}
+
+	private static boolean madeAHelm(ItemStack stack) {
+		Equippable worn = stack.get(DataComponents.EQUIPPABLE);
+		return stack.getItem() instanceof BlockItem && worn != null && worn.slot() == EquipmentSlot.HEAD
+			&& !stack.getItem().components().has(DataComponents.EQUIPPABLE);
 	}
 
 	static boolean stands(ItemStack stack) {

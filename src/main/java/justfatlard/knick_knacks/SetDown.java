@@ -58,12 +58,12 @@ final class SetDown {
 	/**
 	 * The off hand's own click on this block, run now through the whole of vanilla's path, and the
 	 * thing set down only if that did nothing. The click comes back through {@link #onUseBlock} as
-	 * the off hand, which is not swallowing yet and passes. Not for a thing tagged to be set down
-	 * whatever vanilla would do: a rocket launches off any block it is used on, and one set down
-	 * launches on a pulse instead.
+	 * the off hand, which is not swallowing yet and passes. Not for a thing set down whatever vanilla
+	 * would do ({@link Knack#setsDown}): a rocket launches off any block it is used on, and one set
+	 * down launches on a pulse instead; a block made into a helm would be placed as the block.
 	 */
 	static boolean useOrSetDown(ServerPlayer user, ServerLevel level, BlockHitResult hit) {
-		boolean vanillaFirst = !user.getOffhandItem().is(Knack.SETS_DOWN);
+		boolean vanillaFirst = !Knack.setsDown(user.getOffhandItem());
 		if (vanillaFirst && user.gameMode.useItemOn(user, level, user.getOffhandItem(), InteractionHand.OFF_HAND, hit).consumesAction()) return true;
 		return Knack.place(user, level, hit);
 	}
