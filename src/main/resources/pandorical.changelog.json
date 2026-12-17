@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"1.2.5": [
+			"A block made into a helmet or a weapon is set down as a helmet or a sword is, such as a Minicraft miniature finished to be worn or held."
+		],
 		"1.2.3": [
 			"A glued knack refusing a hand sounds as Kragle's glue does, in place of a shulker box shutting."
 		],
