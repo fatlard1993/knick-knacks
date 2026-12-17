@@ -75,7 +75,9 @@ public final class SetDownAndPickUp implements FabricClientGameTest {
 			picture(context, server, connection, origin.east(6));
 			larder(context, server, connection, origin.east(6).south(12));
 			standAt(server, connection, origin.west(10));
-			kragled(server, connection, origin.west(12), origin.west(12).south(2));
+			// Kragle is there when this runs alone; beside other mods, in a shared client, it may not be.
+			if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("kragle")) kragled(server, connection, origin.west(12), origin.west(12).south(2));
+			else System.out.println("[knick-knacks test] Kragle is not loaded, so nothing was glued");
 		}
 	}
 
