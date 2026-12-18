@@ -1,5 +1,7 @@
 # Knick Knacks
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/knick-knacks"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there.
 
 A room is furniture and then everything on the furniture: a loaf on the counter, a book left out, a compass on the desk. Vanilla gives the furniture and none of the rest, so a table stays bare however well it is built.
