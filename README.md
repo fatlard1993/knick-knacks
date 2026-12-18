@@ -1,6 +1,6 @@
 # Knick Knacks
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/knick-knacks"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/knick-knacks"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Set a loaf, a book or a potion down on a table, a shelf or the floor, and it stays there.
 
